@@ -1,0 +1,63 @@
+---
+title: Usage
+tags:
+  - k-sense
+  - guide
+---
+
+# Usage
+
+The CLI is a skeleton. Every command parses its flags, prints one status line and exits. Nothing
+is collected, trained, evaluated or deployed yet. Build the binary first: see [[Build]].
+
+## Commands
+
+```
+k-sense collect [flags]
+k-sense train   [flags]
+k-sense eval    [flags]
+k-sense help
+```
+
+`-h` and `--help` work the same as `help`. The table of all flags and their defaults is in the
+[[docs/README#8. Go CLI|architecture overview]].
+
+| Command | What it does today |
+| --- | --- |
+| `collect` | Resolves the model directory, then prints `collect: not implemented yet (...)` with the model path, `--out`, `--kotlin-ratio` and `--replay`. |
+| `train` | Resolves the model directory, then prints `train: not implemented yet (...)` with `--data`, the model path and `--ewc`. |
+| `eval` | Prints `eval: not implemented yet (...)` with `--adapter` and `--deploy`. It does not look at the model directory. |
+
+## Model directory
+
+`collect` and `train` look for the model in `<--models-dir>/<--model>`. `--models-dir` defaults
+to `models`, relative to the current directory, and `--model` accepts `qwen2.5-coder-7b`
+(default) or `deepseek-coder-v2-lite`.
+
+> [!note] Run from the repository root
+> With the default `--models-dir`, the command must run from the repository root, for example
+> `./cli/k-sense collect`. From inside `cli/`, pass `--models-dir ../models`; otherwise the
+> command fails because `models/qwen2.5-coder-7b` is not found there.
+
+When the directory exists but holds no weight files, or holds Git LFS pointers instead of real
+files, the command prints a warning on standard error with the `git lfs pull` command to run and
+then continues. This is the normal output today, because the weights have not been uploaded:
+
+```
+$ ./cli/k-sense collect
+warning: no weights in models/qwen2.5-coder-7b; run `git lfs pull --include "models/qwen2.5-coder-7b/**"`
+collect: not implemented yet (model=models/qwen2.5-coder-7b out=data/dataset kotlin-ratio=0.80 replay=0.20)
+```
+
+## Exit codes
+
+| Code | When |
+| --- | --- |
+| 0 | The command ran, or help was printed. |
+| 1 | The model name is unknown, or the model directory does not exist or cannot be read. |
+| 2 | No command was given, or the command is unknown. The usage text is printed on standard error. Invalid flags also exit with 2. |
+
+## Serving the model
+
+The plan is to serve the base model plus a LoRA adapter through a standard OpenAI-compatible
+endpoint. Nothing in the repository does this yet. See [[docs/README#6. Agent-agnostic design|agent-agnostic design]].

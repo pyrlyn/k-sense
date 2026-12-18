@@ -23,6 +23,7 @@ Known model names are `qwen2.5-coder-7b` (default) and `deepseek-coder-v2-lite`.
 
 ## Documentation
 
+- [Documentation home](docs/Home.md): map of all notes (the repository is an Obsidian vault).
 - [Architecture](docs/README.md): goals, training stack, data plan, CLI flags and model storage.
 - [models/](models/README.md): Git LFS layout for base-model weights.
 

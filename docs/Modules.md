@@ -1,0 +1,43 @@
+---
+title: Modules
+tags:
+  - k-sense
+  - module
+---
+
+# Modules
+
+The repository has one code module, the CLI, and two data directories.
+
+## cli
+
+Path: [`cli/`](../cli). Go module `github.com/pyrlyn/k-sense/cli`, package `main`, no
+dependencies outside the standard library.
+
+| File | Role |
+| --- | --- |
+| [`cli/main.go`](../cli/main.go) | Entry point. `main` dispatches on the first argument to `runCollect`, `runTrain` or `runEval`. Each of them defines its own flag set and prints a "not implemented yet" line. |
+| [`cli/models.go`](../cli/models.go) | Model lookup. `knownModels` lists the accepted model names, `defaultModel` is `qwen2.5-coder-7b`. `resolveModel` returns the model path and whether real weight files are present. `modelStatus` wraps it and prints a warning when they are not. |
+
+`resolveModel` treats a file as a weight file when its name ends in `.safetensors`, `.bin`,
+`.gguf` or `.pt`. A weight file that starts with the Git LFS pointer header
+(`version https://git-lfs.github.com/spec/v1`) counts as not present, and so does a directory
+with no weight files. The command behaviour is described in [[Usage]].
+
+There are no tests in the module.
+
+## models
+
+Path: [`models/`](../models). One directory per base model: `qwen2.5-coder-7b/` (primary) and
+`deepseek-coder-v2-lite/` (lighter alternative). Each holds only a `README.md` with the source
+link; the weights have not been uploaded. [`.gitattributes`](../.gitattributes) routes
+`*.safetensors`, `*.bin`, `*.gguf` and `*.pt` files under `models/` through Git LFS. The
+directory names match the keys of `knownModels` in the CLI. See
+[models/README](../models/README.md).
+
+## brand
+
+Path: [`brand/`](../brand). The K-sense logo as SVG sources (`logo.svg`, `logo-dark.svg`,
+`logo-mono.svg`, `icon.svg`, `favicon.svg`), PNG exports in `brand/png/` and a preview sheet.
+[brand/README](../brand/README.md) lists the files, colours and usage rules. The root README uses
+`brand/logo.svg` and `brand/logo-dark.svg`.

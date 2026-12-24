@@ -2,7 +2,9 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -44,9 +46,14 @@ func resolveModel(modelsDir, name string) (string, bool, error) {
 		if err != nil {
 			return "", false, err
 		}
-		n, _ := f.Read(head)
+		// io.ReadFull, not a single Read: one Read may return fewer bytes than the file holds.
+		n, err := io.ReadFull(f, head)
 		f.Close()
-		if bytes.Equal(head[:n], lfsPointer) {
+		if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
+			return "", false, err
+		}
+		// An empty file (an interrupted download or checkout) is not weights, and neither is a pointer.
+		if n == 0 || bytes.Equal(head[:n], lfsPointer) {
 			return path, false, nil
 		}
 		present = true

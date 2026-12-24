@@ -1,20 +1,44 @@
+# Order: go vet, then the tests and the build, then SonarQube Cloud. A failed job stops the rest.
+# A pull request starts CI once, when it is opened or marked ready for review; drafts and later
+# pushes start nothing. Comment `/ci` or `run ci` on the pull request to run it for the last commit
+# (ci-command.yml). GitHub does not count such a run on the pull request, so `manual-result` copies
+# its result to the commit.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, reopened, ready_for_review]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A pull request and the manual runs on its branch share a group, so a new run replaces the old one.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ci-${{ github.event_name == 'push' && github.ref || github.event.pull_request.head.label || format('{0}:{1}', github.repository_owner, github.ref_name) }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
+  vet:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+        with:
+          go-version-file: cli/go.mod
+          cache: false
+      - name: Vet
+        working-directory: cli
+        run: go vet ./...
+
   go:
+    needs: vet
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -26,12 +50,12 @@ jobs:
         with:
           go-version-file: cli/go.mod
           cache: false
-      - name: Test and vet
+      - name: Test and build
         working-directory: cli
         run: |
           go test ./...
-          go vet ./...
           go build ./...
+
   sonar:
     if: ${{ github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]') }}
     needs: go
@@ -46,3 +70,13 @@ jobs:
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  manual-result:
+    name: manual result
+    needs: [vet, go, sonar]
+    if: always() && github.event_name == 'workflow_dispatch'
+    permissions:
+      statuses: write
+    uses: pyrlyn/ci/.github/workflows/ci-report.yml@6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106
+    with:
+      needs: ${{ toJSON(needs) }}

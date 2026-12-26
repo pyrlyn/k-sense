@@ -31,7 +31,7 @@ workflows: ci: {
 				uses: shared.#Actions.checkout.ref
 				with: "persist-credentials": false
 			}, {
-				uses: pins.setupGo.ref
+				uses: shared.#Actions.setupGo.ref
 				with: {
 					"go-version-file": "cli/go.mod"
 					cache:             false
@@ -53,7 +53,7 @@ workflows: ci: {
 					"persist-credentials": false
 				}
 			}, {
-				uses: pins.setupGo.ref
+				uses: shared.#Actions.setupGo.ref
 				with: {
 					"go-version-file": "cli/go.mod"
 					cache:             false

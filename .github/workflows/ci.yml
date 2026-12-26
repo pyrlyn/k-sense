@@ -16,23 +16,9 @@ concurrency:
   group: ci-${{ github.event_name == 'push' && github.ref || github.event.pull_request.head.label || format('{0}:{1}', github.repository_owner, github.ref_name) }}
   cancel-in-progress: ${{ github.event_name != 'push' }}
 jobs:
-  runner:
-    name: 'GitHub gave a runner (red: CI did not run)'
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ubuntu-slim
-    timeout-minutes: 5
-    continue-on-error: true
-    permissions: {}
-    outputs:
-      started: ${{ steps.started.outputs.started }}
-    steps:
-      - id: started
-        run: echo started=true >> "$GITHUB_OUTPUT"
   workflows:
-    needs:
-      - runner
-    if: needs.runner.outputs.started == 'true' && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     name: Workflows match their CUE source
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -46,9 +32,7 @@ jobs:
       - name: Check the generated workflows
         run: bash ci/cue/gen.sh check
   vet:
-    needs:
-      - runner
-    if: needs.runner.outputs.started == 'true' && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -64,10 +48,8 @@ jobs:
         run: go vet ./...
   go:
     needs:
-      - runner
       - workflows
       - vet
-    if: needs.runner.outputs.started == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -85,10 +67,8 @@ jobs:
           go test ./...
           go build ./...
   sonar:
-    needs:
-      - runner
-      - go
-    if: needs.runner.outputs.started == 'true' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]'))
+    if: ${{ github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]') }}
+    needs: go
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -101,14 +81,13 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
   manual-result:
+    name: manual result
     needs:
-      - runner
       - workflows
       - vet
       - go
       - sonar
-    if: needs.runner.outputs.started == 'true' && (always() && github.event_name == 'workflow_dispatch')
-    name: manual result
+    if: always() && github.event_name == 'workflow_dispatch'
     permissions:
       statuses: write
     uses: pyrlyn/ci/.github/workflows/ci-report.yml@6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106

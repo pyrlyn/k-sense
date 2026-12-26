@@ -21,7 +21,7 @@ workflows: ci: {
 
 	// A pull request and the manual runs on its branch share a group, so a new run replaces the old one.
 	concurrency: pipeline.#Concurrency & {#push: "ref", "cancel-in-progress": "${{ github.event_name != 'push' }}"}
-	jobs: {
+	jobs: (pipeline.#Jobs & {#private: true, in: {
 		workflows: pipeline.#Generated
 		vet: {
 			if:                pipeline.#NotDraft
@@ -69,7 +69,7 @@ workflows: ci: {
 			}]
 		}
 		sonar: {
-			if:                "${{ github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]') }}"
+			if:                "github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]')"
 			needs:             "go"
 			"runs-on":         "ubuntu-latest"
 			"timeout-minutes": 10
@@ -86,5 +86,5 @@ workflows: ci: {
 			}]
 		}
 		"manual-result": pipeline.#ManualResult & {needs: ["workflows", "vet", "go", "sonar"]}
-	}
+	}}).out
 }

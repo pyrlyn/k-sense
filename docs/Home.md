@@ -27,3 +27,7 @@ currently holds the plan, a Go CLI skeleton and the logo. Start with [[Overview]
 - [README](../README.md): project page and quick start.
 - [models/README](../models/README.md): Git LFS layout for base-model weights.
 - [brand/README](../brand/README.md): logo files, colours and usage rules.
+
+## Review notes
+
+- [[2026-12-27-review-notes|Review notes (Dec 27)]]: remarks from the review of Dec 27, 2026.

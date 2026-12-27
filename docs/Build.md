@@ -27,7 +27,8 @@ The resulting binary `cli/k-sense` is ignored by git.
 There are no tests yet. CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs `go vet`,
 then `go test` and `go build`, then the SonarQube Cloud scan. It runs on pushes to `main` and once
 per pull request, when it is opened or marked ready for review; comment `/ci` on the pull request to
-run it again.
+run it again. The workflow files are generated from `ci/cue`: edit the CUE and run
+`bash ci/cue/gen.sh`.
 
 ## Next
 

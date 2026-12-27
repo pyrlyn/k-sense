@@ -1,3 +1,4 @@
 cli/k-sense
 .obsidian/workspace*.json
 .obsidian/cache
+ci/cue/.deps/

@@ -76,7 +76,45 @@ func modelStatus(modelsDir, name string) (string, error) {
 		return "", err
 	}
 	if !present {
-		fmt.Fprintf(os.Stderr, "warning: no weights in %s; run `git lfs pull --include \"%s/**\"`\n", path, path)
+		fmt.Fprintf(os.Stderr, "warning: no weights in %s; %s\n", path, fetchHint(path))
 	}
 	return path, nil
+}
+
+// fetchHint says how to get the weights of the model directory path. Git LFS matches --include
+// against paths relative to the repository root, whatever the current directory is.
+func fetchHint(path string) string {
+	root, rel := repoRoot(path)
+	if root == "" {
+		return "it is not in a git repository, so point --models-dir at the models/ directory of a clone"
+	}
+	git := "git"
+	if here, _ := repoRoot("."); here != root {
+		git = fmt.Sprintf("git -C %q", root)
+	}
+	return fmt.Sprintf("run `%s lfs pull --include \"%s/**\"`", git, filepath.ToSlash(rel))
+}
+
+// repoRoot returns the root of the git repository that holds path and the path relative to it, or
+// two empty strings when there is none.
+func repoRoot(path string) (root, rel string) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", ""
+	}
+	if abs, err = filepath.EvalSymlinks(abs); err != nil {
+		return "", ""
+	}
+	for dir := abs; ; dir = filepath.Dir(dir) {
+		// .git is a file, not a directory, in a worktree or a submodule.
+		if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
+			if rel, err = filepath.Rel(dir, abs); err != nil {
+				return "", ""
+			}
+			return dir, rel
+		}
+		if dir == filepath.Dir(dir) {
+			return "", ""
+		}
+	}
 }

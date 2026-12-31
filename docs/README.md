@@ -76,8 +76,8 @@ k-sense eval    [--deploy]                 # evaluate the adapter; --deploy publ
 | Command | Flag | Default | Meaning |
 | --- | --- | --- | --- |
 | `collect` | `--out` | `data/dataset` | output dataset directory |
-| `collect` | `--kotlin-ratio` | `0.8` | share of Kotlin samples |
-| `collect` | `--replay` | `0.2` | share of old (replay) data per batch |
+| `collect` | `--kotlin-ratio` | `0.8` | share of Kotlin samples, 0 to 1 |
+| `collect` | `--replay` | `0.2` | share of old (replay) data per batch, 0 to 1 |
 | `collect`, `train` | `--model` | `qwen2.5-coder-7b` | model name under `models/` (`deepseek-coder-v2-lite` is the other known name) |
 | `collect`, `train` | `--models-dir` | `models` | LFS-tracked models directory |
 | `train` | `--data` | `data/dataset` | collected dataset directory |

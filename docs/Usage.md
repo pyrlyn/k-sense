@@ -7,8 +7,8 @@ tags:
 
 # Usage
 
-`collect` builds a dataset. `train` and `eval` are stubs: they parse their flags, print one status
-line and exit. Nothing is trained, evaluated or deployed yet. Build the binary first: see [[Build]].
+`collect` builds a dataset and `eval` compares an adapter with its base model. `train` is a stub: it
+parses its flags, prints one status line and exits, so there is no adapter of K-sense to evaluate yet. Build the binary first: see [[Build]].
 
 ## Commands
 
@@ -26,7 +26,7 @@ k-sense help
 | --- | --- |
 | `collect` | Resolves the model directory, reads the history of every `--repo` and writes the dataset to `--out`. See [[Dataset]]. |
 | `train` | Resolves the model directory, then prints `train: not implemented yet (...)` with `--data`, the model path and `--ewc`. |
-| `eval` | Prints `eval: not implemented yet (...)` with `--adapter` and `--deploy`. It does not look at the model directory. |
+| `eval` | Gives the tasks of `--benchmark` to both models on `--endpoint`, lets `--judge` check the answers and writes the scores to `--out`. `--deploy` publishes a better adapter. It does not look at the model directory. See [[Evaluation]]. |
 
 ## Model directory
 
@@ -56,10 +56,11 @@ train: not implemented yet (data=data/dataset model=models/qwen2.5-coder-7b ewc=
 | Code | When |
 | --- | --- |
 | 0 | The command ran, or help was printed. |
-| 1 | The model name is unknown, or the model directory does not exist or cannot be read. `collect` cannot read a source, cannot make the mix, or `--out` is not empty. |
-| 2 | No command was given, or the command is unknown. The usage text is printed on standard error. An invalid flag, a `--kotlin-ratio` or `--replay` outside 0 to 1, a negative `--fresh-days` or `--limit`, `collect` without `--repo`, and any argument after the flags also exit with 2. |
+| 1 | The model name is unknown, or the model directory does not exist or cannot be read. `collect` cannot read a source, cannot make the mix, or `--out` is not empty. `eval` cannot read the benchmark or the adapter, the server or the judge fails, `--publish-to` is not empty, or `--deploy` refuses the adapter. |
+| 2 | No command was given, or the command is unknown. The usage text is printed on standard error. An invalid flag, a `--kotlin-ratio` or `--replay` outside 0 to 1, a negative `--fresh-days` or `--limit`, `collect` without `--repo`, `eval` without `--benchmark` or `--judge`, and any argument after the flags also exit with 2. |
 
 ## Serving the model
 
 The plan is to serve the base model plus a LoRA adapter through a standard OpenAI-compatible
-endpoint. Nothing in the repository does this yet. See [[docs/README#6. Agent-agnostic design|agent-agnostic design]].
+endpoint. Nothing in the repository starts a server yet; [[Evaluation#Server]] shows one that `eval`
+can use. See [[docs/README#6. Agent-agnostic design|agent-agnostic design]].

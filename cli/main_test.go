@@ -58,6 +58,9 @@ func TestExitCodes(t *testing.T) {
 		{"extra argument of collect", "collect qwen2.5-coder-7b", 2, `"qwen2.5-coder-7b"`},
 		{"extra argument of train", "train --ewc true", 2, `"true"`},
 		{"extra argument of eval", "eval out/adapter", 2, `"out/adapter"`},
+		{"no benchmark", "eval --judge true", 2, "--benchmark"},
+		{"no judge", "eval --benchmark b.json", 2, "--judge"},
+		{"one model twice", "eval --benchmark b --judge true --base a --tuned a", 2, "--tuned"},
 		{"invalid flag", "collect --nope", 2, "nope"},
 		{"unknown model", "collect --model nope --repo .", 1, "nope"},
 	}
@@ -86,8 +89,14 @@ func TestReadmeQuickStart(t *testing.T) {
 		if text, ok := strings.CutPrefix(line, binary); ok {
 			ran++
 			args := strings.Fields(strings.Replace(text, "../my-kotlin-app", history(t), 1))
-			if args[0] == "collect" {
+			switch args[0] {
+			case "collect":
 				args = append(args, "--out", filepath.Join(t.TempDir(), "dataset"))
+			case "eval":
+				// The last value of a flag wins, so the files and the server of the test replace the example's.
+				same := answers{"one": one}
+				endpoint, _ := server(t, map[string]answers{defaultModel: same, "k-sense": same})
+				args = append(args, setUp(t, t.TempDir(), endpoint)[1:]...)
 			}
 			if code, stderr := kSense(t, "..", args...); code != 0 {
 				t.Errorf("%s: exit code %d: %s", line, code, stderr)

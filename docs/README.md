@@ -1,6 +1,6 @@
 # K-sense: Architecture Overview
 
-> **Status: idea / planned.** Only the plan and a CLI exist. Of its commands, `collect` works.
+> **Status: idea / planned.** Only the plan and a CLI exist. Of its commands, `collect` and `eval` work.
 
 This document explains each component of K-sense: what it does and why it is there. The [README](../README.md) is the project page; this is the architecture reference.
 
@@ -59,13 +59,13 @@ Target mix: roughly **80% Kotlin, 20% other languages** such as JavaScript and R
 **What:** Data collection and fine-tuning are separate commands, never combined in one step:
 1. **collect** detects stale vs fresh data and builds a dataset with replay chunks. The rule and the format are in [[Dataset]].
 2. **train** runs offline LoRA fine-tuning on an already collected dataset.
-3. **eval** evaluates the adapter and optionally deploys it.
+3. **eval** compares the adapter with its base model and optionally publishes it. See [[Evaluation]].
 
 **Why:** Decoupling lets each step be run, repeated, inspected and rolled back on its own. A dataset can be reviewed before any GPU time is spent. Training can be re-run on the same dataset with different settings. A bad collection run never silently turns into a bad model.
 
 ## 8. Go CLI
 
-**What:** A minimal CLI in `cli/`, with a working `collect` and stubs for the other two, which print a "not implemented yet" line. Flags below are taken from `cli/main.go`. `collect` and `train` resolve the model directory and report missing weights or LFS pointers.
+**What:** A minimal CLI in `cli/`, with a working `collect` and `eval`, and a stub for `train`, which prints a "not implemented yet" line. Flags below are taken from `cli/main.go`. `collect` and `train` resolve the model directory and report missing weights or LFS pointers.
 
 ```
 k-sense collect --repo ../my-kotlin-app    # detect stale/fresh data, build dataset with replay
@@ -86,7 +86,14 @@ k-sense eval    [--deploy]                 # evaluate the adapter; --deploy publ
 | `train` | `--data` | `data/dataset` | collected dataset directory |
 | `train` | `--ewc` | off | enable Elastic Weight Consolidation |
 | `eval` | `--adapter` | `out/adapter` | LoRA adapter directory |
-| `eval` | `--deploy` | off | publish the adapter after evaluation |
+| `eval` | `--benchmark` | none, required | JSON file with the tasks |
+| `eval` | `--judge` | none, required | program that runs the tests of a task on an answer |
+| `eval` | `--endpoint` | `http://localhost:8000/v1` | OpenAI-compatible server with both models |
+| `eval` | `--base` | `qwen2.5-coder-7b` | name the server gives the base model |
+| `eval` | `--tuned` | `k-sense` | name the server gives the base model with the adapter |
+| `eval` | `--out` | `out/eval.json` | result file |
+| `eval` | `--deploy` | off | publish the adapter when it is better at Kotlin and no worse elsewhere |
+| `eval` | `--publish-to` | `out/published` | directory for `--deploy` |
 
 Build it with `cd cli && go build -o k-sense .`
 

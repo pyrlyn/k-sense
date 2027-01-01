@@ -3,7 +3,7 @@
 
 <h1><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg"><img src="assets/logo.svg" width="32" height="32" align="absmiddle" alt=""></picture> K-sense</h1>
 
-> **Status: idea / planned.** Nothing is trained yet. This repository holds the plan and a CLI that can build a dataset; training and evaluation are not written.
+> **Status: idea / planned.** Nothing is trained yet. This repository holds the plan and a CLI that can build a dataset and compare two models; training is not written.
 
 K-sense is a compact coding language model specialized for Kotlin. It is meant to be fine-tuned offline. The model does not rewrite its own weights at runtime: all weight changes happen in a separate training cycle.
 
@@ -13,7 +13,7 @@ Base-model directories exist under `models/`, but the weight files have not been
 
 ## Quick start
 
-The CLI has three commands. `collect` reads the git history of local clones and writes a dataset. `train` and `eval` are stubs that print a "not implemented yet" status. `collect` and `train` also check that the named model directory exists.
+The CLI has three commands. `collect` reads the git history of local clones and writes a dataset. `eval` compares an adapter with its base model on a server that you start. `train` is a stub that prints a "not implemented yet" status. `collect` and `train` also check that the named model directory exists.
 
 Run these from the repository root:
 
@@ -21,10 +21,10 @@ Run these from the repository root:
 go build -C cli -o k-sense .
 ./cli/k-sense collect --repo ../my-kotlin-app
 ./cli/k-sense train --model qwen2.5-coder-7b
-./cli/k-sense eval
+./cli/k-sense eval --benchmark ../benchmark.json --judge ../judge.sh
 ```
 
-`collect` needs clones with their history. Its output is described in [Dataset](docs/Dataset.md).
+`collect` needs clones with their history. Its output is described in [Dataset](docs/Dataset.md). `eval` needs a server with both models, a benchmark and a program that checks an answer: see [Evaluation](docs/Evaluation.md).
 
 Known model names are `qwen2.5-coder-7b` (default) and `deepseek-coder-v2-lite`. Every flag is listed in [Architecture: Go CLI](docs/README.md#8-go-cli).
 

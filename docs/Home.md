@@ -21,6 +21,7 @@ currently holds the plan, a Go CLI that can build a dataset, and the logo. Start
 - [[Modules]]: the directories of the repository and what each one holds.
 - [[Build]]: toolchain and how to build the CLI.
 - [[Dataset]]: what `collect` writes, how samples are chosen and what is left out.
+- [[Evaluation]]: what `eval` needs, what it measures and when `--deploy` publishes.
 - [[Usage]]: CLI commands, flags, exit codes and how the model directory is resolved.
 
 ## Root files

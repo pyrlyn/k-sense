@@ -12,7 +12,7 @@ import (
 const usage = `k-sense: Kotlin-specialized coding LLM tooling (planned)
 
 Usage:
-  k-sense collect [flags]   detect stale vs fresh data and build a dataset with replay
+  k-sense collect [flags]   build a dataset from the history of --repo, with replay
   k-sense train   [flags]   run offline LoRA fine-tuning on a collected dataset
   k-sense eval    [flags]   evaluate an adapter; --deploy publishes it
 `
@@ -74,6 +74,13 @@ func runCollect(args []string) error {
 	out := fs.String("out", "data/dataset", "output dataset directory")
 	ratio := fs.Float64("kotlin-ratio", 0.8, "share of Kotlin samples, 0 to 1")
 	replay := fs.Float64("replay", 0.2, "share of old (replay) data per batch, 0 to 1")
+	freshDays := fs.Int("fresh-days", 365, "a change is fresh up to this many days before the newest commit")
+	limit := fs.Int("limit", 0, "largest number of samples, 0 for no limit")
+	var repos []string
+	fs.Func("repo", "local clone to read the history of; repeat it for more than one", func(dir string) error {
+		repos = append(repos, dir)
+		return nil
+	})
 	model := fs.String("model", defaultModel, "model name under models/")
 	modelsDir := fs.String("models-dir", "models", "LFS-tracked models directory")
 	if err := parse(fs, args); err != nil {
@@ -85,11 +92,28 @@ func runCollect(args []string) error {
 	if err := checkShare("replay", *replay); err != nil {
 		return err
 	}
-	path, err := modelStatus(*modelsDir, *model)
+	if *freshDays < 0 || *limit < 0 {
+		return usageError("--fresh-days and --limit must not be negative")
+	}
+	if len(repos) == 0 {
+		return usageError("collect needs at least one --repo with a local clone to read")
+	}
+	if _, err := modelStatus(*modelsDir, *model); err != nil {
+		return err
+	}
+	m, err := collect(collectOptions{
+		repos: repos, out: *out, model: *model, kotlinRatio: *ratio, replay: *replay,
+		freshDays: *freshDays, limit: *limit,
+	})
 	if err != nil {
 		return err
 	}
-	fmt.Printf("collect: not implemented yet (model=%s out=%s kotlin-ratio=%.2f replay=%.2f)\n", path, *out, *ratio, *replay)
+	for _, s := range m.Sources {
+		if s.License.SPDX == unknownLicense {
+			fmt.Fprintf(os.Stderr, "warning: no known license in %s; check that you may train on it\n", s.Name)
+		}
+	}
+	fmt.Printf("collect: %d samples in %s %v; left out: %v\n", m.Samples, *out, m.Mix, m.LeftOut)
 	return nil
 }
 

@@ -44,9 +44,12 @@ func TestExitCodes(t *testing.T) {
 		want int
 		text string
 	}{
-		{"defaults", "collect", 0, ""},
-		{"lowest ratios", "collect --kotlin-ratio 0 --replay 0", 0, ""},
-		{"highest ratios", "collect --kotlin-ratio 1 --replay 1", 0, ""},
+		{"defaults", "train", 0, ""},
+		{"no source", "collect", 2, "--repo"},
+		// The ratios pass their check, which comes before the one for a source.
+		{"lowest ratios", "collect --kotlin-ratio 0 --replay 0", 2, "--repo"},
+		{"highest ratios", "collect --kotlin-ratio 1 --replay 1", 2, "--repo"},
+		{"negative limit", "collect --limit -1", 2, "--limit"},
 		{"negative kotlin ratio", "collect --kotlin-ratio -0.1", 2, "--kotlin-ratio"},
 		{"kotlin ratio above 1", "collect --kotlin-ratio 80", 2, "--kotlin-ratio"},
 		{"negative replay", "collect --replay=-1", 2, "--replay"},
@@ -56,7 +59,7 @@ func TestExitCodes(t *testing.T) {
 		{"extra argument of train", "train --ewc true", 2, `"true"`},
 		{"extra argument of eval", "eval out/adapter", 2, `"out/adapter"`},
 		{"invalid flag", "collect --nope", 2, "nope"},
-		{"unknown model", "collect --model nope", 1, "nope"},
+		{"unknown model", "collect --model nope --repo .", 1, "nope"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -80,9 +83,13 @@ func TestReadmeQuickStart(t *testing.T) {
 	const binary = "./cli/k-sense "
 	ran := 0
 	for _, line := range strings.Split(block, "\n") {
-		if args, ok := strings.CutPrefix(line, binary); ok {
+		if text, ok := strings.CutPrefix(line, binary); ok {
 			ran++
-			if code, stderr := kSense(t, "..", strings.Fields(args)...); code != 0 {
+			args := strings.Fields(strings.Replace(text, "../my-kotlin-app", history(t), 1))
+			if args[0] == "collect" {
+				args = append(args, "--out", filepath.Join(t.TempDir(), "dataset"))
+			}
+			if code, stderr := kSense(t, "..", args...); code != 0 {
 				t.Errorf("%s: exit code %d: %s", line, code, stderr)
 			}
 		}
@@ -120,7 +127,7 @@ func TestFetchHint(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			code, stderr := kSense(t, c.cwd, "collect", "--models-dir", c.modelsDir)
+			code, stderr := kSense(t, c.cwd, "train", "--models-dir", c.modelsDir)
 			if code != 0 || !strings.Contains(stderr, c.want) {
 				t.Fatalf("exit code %d, want 0 with %q in: %s", code, c.want, stderr)
 			}

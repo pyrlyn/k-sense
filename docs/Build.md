@@ -10,6 +10,7 @@ tags:
 ## Toolchain
 
 - Go. [`cli/go.mod`](../cli/go.mod) declares `go 1.27`. The module has no external dependencies.
+- Git, which `collect` and its tests run.
 - Git LFS, only needed once model weights are uploaded. See [models/README](../models/README.md).
 
 The repository has no `mise.toml`, no task runner and no lint configuration.

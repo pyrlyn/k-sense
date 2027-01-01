@@ -15,11 +15,13 @@ Base-model directories exist under `models/`, but the weight files have not been
 
 The CLI is a Go stub with three commands. After a successful flag parse they print a "not implemented yet" status. `collect` and `train` also check that the named model directory exists.
 
+Run these from the repository root:
+
 ```
-cd cli && go build -o k-sense .
-./k-sense collect --model qwen2.5-coder-7b
-./k-sense train --model qwen2.5-coder-7b
-./k-sense eval
+go build -C cli -o k-sense .
+./cli/k-sense collect --model qwen2.5-coder-7b
+./cli/k-sense train --model qwen2.5-coder-7b
+./cli/k-sense eval
 ```
 
 Known model names are `qwen2.5-coder-7b` (default) and `deepseek-coder-v2-lite`. Every flag is listed in [Architecture: Go CLI](docs/README.md#8-go-cli).

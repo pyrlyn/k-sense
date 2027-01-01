@@ -41,7 +41,9 @@ to `models`, relative to the current directory, and `--model` accepts `qwen2.5-c
 
 When the directory exists but holds no weight files, or holds Git LFS pointers instead of real
 files, the command prints a warning on standard error with the `git lfs pull` command to run and
-then continues. This is the normal output today, because the weights have not been uploaded:
+then continues. The pattern in that command is relative to the repository root, as Git LFS expects,
+whatever `--models-dir` says; from outside the repository the command gets a `git -C <root>`. This
+is the normal output today, because the weights have not been uploaded:
 
 ```
 $ ./cli/k-sense collect
@@ -55,7 +57,7 @@ collect: not implemented yet (model=models/qwen2.5-coder-7b out=data/dataset kot
 | --- | --- |
 | 0 | The command ran, or help was printed. |
 | 1 | The model name is unknown, or the model directory does not exist or cannot be read. |
-| 2 | No command was given, or the command is unknown. The usage text is printed on standard error. Invalid flags also exit with 2. |
+| 2 | No command was given, or the command is unknown. The usage text is printed on standard error. An invalid flag, a `--kotlin-ratio` or `--replay` outside 0 to 1, and any argument after the flags also exit with 2. |
 
 ## Serving the model
 

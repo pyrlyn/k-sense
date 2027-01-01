@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -15,6 +16,11 @@ Usage:
   k-sense train   [flags]   run offline LoRA fine-tuning on a collected dataset
   k-sense eval    [flags]   evaluate an adapter; --deploy publishes it
 `
+
+// usageError is a command line that parses but makes no sense. It exits with 2, like an invalid flag.
+type usageError string
+
+func (e usageError) Error() string { return string(e) }
 
 func main() {
 	if len(os.Args) < 2 {
@@ -39,18 +45,46 @@ func main() {
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
+		if errors.As(err, new(usageError)) {
+			os.Exit(2)
+		}
 		os.Exit(1)
 	}
+}
+
+// parse reads the flags of a command, which takes no other arguments.
+func parse(fs *flag.FlagSet, args []string) error {
+	_ = fs.Parse(args) // flag.ExitOnError: an invalid flag exits with 2 here
+	if fs.NArg() > 0 {
+		return usageError(fmt.Sprintf("unexpected argument %q; %s takes flags only", fs.Arg(0), fs.Name()))
+	}
+	return nil
+}
+
+// checkShare rejects a value of flag name outside 0 to 1, including NaN.
+func checkShare(name string, v float64) error {
+	if v >= 0 && v <= 1 {
+		return nil
+	}
+	return usageError(fmt.Sprintf("--%s must be between 0 and 1, got %v", name, v))
 }
 
 func runCollect(args []string) error {
 	fs := flag.NewFlagSet("collect", flag.ExitOnError)
 	out := fs.String("out", "data/dataset", "output dataset directory")
-	ratio := fs.Float64("kotlin-ratio", 0.8, "share of Kotlin samples")
-	replay := fs.Float64("replay", 0.2, "share of old (replay) data per batch")
+	ratio := fs.Float64("kotlin-ratio", 0.8, "share of Kotlin samples, 0 to 1")
+	replay := fs.Float64("replay", 0.2, "share of old (replay) data per batch, 0 to 1")
 	model := fs.String("model", defaultModel, "model name under models/")
 	modelsDir := fs.String("models-dir", "models", "LFS-tracked models directory")
-	_ = fs.Parse(args)
+	if err := parse(fs, args); err != nil {
+		return err
+	}
+	if err := checkShare("kotlin-ratio", *ratio); err != nil {
+		return err
+	}
+	if err := checkShare("replay", *replay); err != nil {
+		return err
+	}
 	path, err := modelStatus(*modelsDir, *model)
 	if err != nil {
 		return err
@@ -65,7 +99,9 @@ func runTrain(args []string) error {
 	model := fs.String("model", defaultModel, "base model name under models/")
 	modelsDir := fs.String("models-dir", "models", "LFS-tracked models directory")
 	ewc := fs.Bool("ewc", false, "enable Elastic Weight Consolidation")
-	_ = fs.Parse(args)
+	if err := parse(fs, args); err != nil {
+		return err
+	}
 	path, err := modelStatus(*modelsDir, *model)
 	if err != nil {
 		return err
@@ -78,7 +114,9 @@ func runEval(args []string) error {
 	fs := flag.NewFlagSet("eval", flag.ExitOnError)
 	adapter := fs.String("adapter", "out/adapter", "LoRA adapter directory")
 	deploy := fs.Bool("deploy", false, "publish the adapter after evaluation")
-	_ = fs.Parse(args)
+	if err := parse(fs, args); err != nil {
+		return err
+	}
 	fmt.Printf("eval: not implemented yet (adapter=%s deploy=%t)\n", *adapter, *deploy)
 	return nil
 }

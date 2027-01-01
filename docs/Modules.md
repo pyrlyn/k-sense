@@ -17,14 +17,16 @@ dependencies outside the standard library.
 | File | Role |
 | --- | --- |
 | [`cli/main.go`](../cli/main.go) | Entry point. `main` dispatches on the first argument to `runCollect`, `runTrain` or `runEval`. Each of them defines its own flag set and prints a "not implemented yet" line. |
-| [`cli/models.go`](../cli/models.go) | Model lookup. `knownModels` lists the accepted model names, `defaultModel` is `qwen2.5-coder-7b`. `resolveModel` returns the model path and whether real weight files are present. `modelStatus` wraps it and prints a warning when they are not. |
+| [`cli/models.go`](../cli/models.go) | Model lookup. `knownModels` lists the accepted model names, `defaultModel` is `qwen2.5-coder-7b`. `resolveModel` returns the model path and whether real weight files are present. `modelStatus` wraps it and prints a warning when they are not; `fetchHint` builds the command in it. |
 
 `resolveModel` treats a file as a weight file when its name ends in `.safetensors`, `.bin`,
 `.gguf` or `.pt`. A weight file that starts with the Git LFS pointer header
 (`version https://git-lfs.github.com/spec/v1`) counts as not present, and so does a directory
 with no weight files. The command behaviour is described in [[Usage]].
 
-There are no tests in the module.
+[`cli/models_test.go`](../cli/models_test.go) tests the model lookup and
+[`cli/main_test.go`](../cli/main_test.go) the command line as a whole: exit codes, the README quick
+start and the hint for missing weights.
 
 ## models
 

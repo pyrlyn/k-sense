@@ -85,5 +85,5 @@ Otherwise the command fails and publishes nothing. A difference of one task coun
 benchmark says little.
 
 Publishing copies `adapter_config.json` and `adapter_model.safetensors` to `--publish-to`, with the
-result as `eval.json`. This is the PEFT layout, which vLLM loads as it is. `eval` checks the adapter
+result as `eval.json` and the record `train.json` when `train` made the adapter: see [[Training]]. This is the PEFT layout, which vLLM loads as it is. `eval` checks the adapter
 before it asks the first question. Nothing is uploaded.

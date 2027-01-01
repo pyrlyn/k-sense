@@ -29,7 +29,8 @@ What exists today:
 - The plan: [[docs/README|architecture overview]].
 - A Go command line in [`cli/`](../cli). `collect` builds a dataset from the history of local
   clones: see [[Dataset]]. `eval` compares two models on a server: see [[Evaluation]]. `train`
-  parses its flags and prints a "not implemented yet" line. `collect` and `train` also check the model directory. See [[Usage]].
+  prepares a run and starts Axolotl: see [[Training]]. `collect` and `train` also check the model
+  directory. See [[Usage]].
 - Two base-model directories under [`models/`](../models) that hold only a description each. The
   weight files have not been uploaded.
 - The logo in [`brand/`](../brand).
@@ -37,8 +38,7 @@ What exists today:
 What is planned, according to the architecture overview:
 
 - `collect` with pull request descriptions and review comments. It reads commits only today.
-- `train`: offline LoRA fine-tuning with Axolotl and Unsloth, with optional Elastic Weight
-  Consolidation.
+- `train`: a first run on a GPU, and the optional Elastic Weight Consolidation.
 - `eval` with a chosen benchmark and a judge that isolates the code it runs.
 - Base-model weights stored under `models/` with Git LFS.
 

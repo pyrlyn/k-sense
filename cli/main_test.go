@@ -44,7 +44,9 @@ func TestExitCodes(t *testing.T) {
 		want int
 		text string
 	}{
-		{"defaults", "train", 0, ""},
+		{"no weights", "train", 1, "--dry-run"},
+		{"no dataset", "train --dry-run --data nope", 1, "k-sense collect"},
+		{"no regularizer yet", "train --dry-run --ewc", 1, "--ewc"},
 		{"no source", "collect", 2, "--repo"},
 		// The ratios pass their check, which comes before the one for a source.
 		{"lowest ratios", "collect --kotlin-ratio 0 --replay 0", 2, "--repo"},
@@ -92,6 +94,8 @@ func TestReadmeQuickStart(t *testing.T) {
 			switch args[0] {
 			case "collect":
 				args = append(args, "--out", filepath.Join(t.TempDir(), "dataset"))
+			case "train":
+				args = append(args, "--data", dataset(t), "--out", filepath.Join(t.TempDir(), "adapter"))
 			case "eval":
 				// The last value of a flag wins, so the files and the server of the test replace the example's.
 				same := answers{"one": one}
@@ -137,8 +141,8 @@ func TestFetchHint(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			code, stderr := kSense(t, c.cwd, "train", "--models-dir", c.modelsDir)
-			if code != 0 || !strings.Contains(stderr, c.want) {
-				t.Fatalf("exit code %d, want 0 with %q in: %s", code, c.want, stderr)
+			if code != 1 || !strings.Contains(stderr, c.want) {
+				t.Fatalf("exit code %d, want 1 with %q in: %s", code, c.want, stderr)
 			}
 		})
 	}

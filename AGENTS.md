@@ -16,12 +16,12 @@ If an AGENTS.md or CLAUDE.md exists higher in the tree, follow it too; on confli
 
 K-sense is a planned compact coding language model specialized for Kotlin, to be produced by
 offline LoRA fine-tuning of an open base model. The project is at the idea stage: the repository
-holds the plan, a Go CLI skeleton whose commands are stubs, and the logo. Base-model weights are
+holds the plan, a Go CLI, and the logo. Base-model weights are
 meant to live under `models/` with Git LFS and have not been uploaded.
 
 | Path | Role |
 | --- | --- |
-| `cli/` | Go CLI skeleton: `collect`, `train`, `eval` |
+| `cli/` | Go CLI: `collect`, `train`, `eval` |
 | `docs/` | Documentation vault, starts at `docs/Home.md` |
 | `models/` | Base-model directories (Git LFS for weights) |
 | `brand/` | Logo sources and exports |

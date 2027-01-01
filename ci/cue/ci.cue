@@ -80,6 +80,17 @@ workflows: ci: {
 					"persist-credentials": false
 				}
 			}, {
+				uses: shared.#Actions.setupGo.ref
+				with: {
+					"go-version-file": "cli/go.mod"
+					cache:             false
+				}
+			}, {
+				// sonar-project.properties reads the profile.
+				name:                "Test coverage"
+				"working-directory": "cli"
+				run:                 "go test -coverprofile=coverage.out ./..."
+			}, {
 				name: "SonarQube Cloud scan"
 				uses: shared.#Actions.sonar.ref
 				env: SONAR_TOKEN: "${{ secrets.SONAR_TOKEN }}"

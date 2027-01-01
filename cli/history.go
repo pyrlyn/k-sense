@@ -6,10 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -29,12 +33,42 @@ type commit struct {
 
 var commitHash = regexp.MustCompile(`^(?:[0-9a-f]{40}|[0-9a-f]{64})$`)
 
+// gitProgram is the git that every command of a run uses, looked up once.
+var gitProgram = sync.OnceValues(func() (string, error) { return findProgram("git") })
+
+// findProgram returns the absolute path of the program that PATH names. A program in a directory
+// that every user can write to is refused, because anyone could have put it there.
+func findProgram(name string) (string, error) {
+	path, err := exec.LookPath(name) // an error for a match in the current directory
+	if err != nil {
+		return "", err
+	}
+	if path, err = filepath.Abs(path); err != nil {
+		return "", err
+	}
+	dir := filepath.Dir(path)
+	info, err := os.Stat(dir)
+	if err != nil {
+		return "", err
+	}
+	// Windows has no such permission bits, and Go reports them as set.
+	if runtime.GOOS != "windows" && info.Mode().Perm()&0o002 != 0 {
+		return "", fmt.Errorf("refusing to run %s: every user can write to %s, which is in PATH", path, dir)
+	}
+	return path, nil
+}
+
 // gitCommand runs git in dir with the settings of that repository that could change the output, or
 // start another program, switched off.
 func gitCommand(dir string, args ...string) *exec.Cmd {
-	return exec.Command("git", append([]string{
+	program, err := gitProgram()
+	cmd := exec.Command(program, append([]string{
 		"-C", dir, "-c", "core.fsmonitor=false", "-c", "core.quotePath=false", "-c", "log.showSignature=false",
 	}, args...)...)
+	if err != nil {
+		cmd.Err = err // what starting it returns
+	}
+	return cmd
 }
 
 // git returns the output of a git command in dir, without the last newline.

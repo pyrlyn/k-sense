@@ -105,7 +105,7 @@ func collect(o collectOptions) (manifest, error) {
 		FreshDays: o.freshDays, Limit: o.limit,
 		Mix: map[string]int{}, Available: map[string]int{}, LeftOut: map[string]int{},
 	}
-	if err := checkOutput(o.out); err != nil {
+	if err := checkOutput(o.out, "--out"); err != nil {
 		return m, err
 	}
 	var all []sample
@@ -130,14 +130,14 @@ func collect(o collectOptions) (manifest, error) {
 	return m, writeDataset(o.out, chosen, m)
 }
 
-// checkOutput refuses to mix a new dataset with files that are already there.
-func checkOutput(dir string) error {
+// checkOutput refuses to mix new files with those that are already in dir, the value of flag.
+func checkOutput(dir, flag string) error {
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
 	if err == nil && len(entries) > 0 {
-		return fmt.Errorf("%s is not empty; remove it or choose another --out", dir)
+		return fmt.Errorf("%s is not empty; remove it or choose another %s", dir, flag)
 	}
 	return err
 }

@@ -3,10 +3,12 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 )
 
 const usage = `k-sense: Kotlin-specialized coding LLM tooling (planned)
@@ -14,7 +16,7 @@ const usage = `k-sense: Kotlin-specialized coding LLM tooling (planned)
 Usage:
   k-sense collect [flags]   build a dataset from the history of --repo, with replay
   k-sense train   [flags]   run offline LoRA fine-tuning on a collected dataset
-  k-sense eval    [flags]   evaluate an adapter; --deploy publishes it
+  k-sense eval    [flags]   compare an adapter with its base model; --deploy publishes it
 `
 
 // usageError is a command line that parses but makes no sense. It exits with 2, like an invalid flag.
@@ -136,11 +138,52 @@ func runTrain(args []string) error {
 
 func runEval(args []string) error {
 	fs := flag.NewFlagSet("eval", flag.ExitOnError)
-	adapter := fs.String("adapter", "out/adapter", "LoRA adapter directory")
-	deploy := fs.Bool("deploy", false, "publish the adapter after evaluation")
+	var o evalOptions
+	fs.StringVar(&o.benchmark, "benchmark", "", "JSON file with the tasks (required)")
+	fs.StringVar(&o.judge, "judge", "", "program that runs the tests of a task on an answer (required)")
+	fs.StringVar(&o.endpoint, "endpoint", "http://localhost:8000/v1", "OpenAI-compatible server with both models")
+	fs.StringVar(&o.base, "base", defaultModel, "name the server gives the base model")
+	fs.StringVar(&o.tuned, "tuned", "k-sense", "name the server gives the base model with the adapter")
+	fs.StringVar(&o.adapter, "adapter", "out/adapter", "LoRA adapter directory")
+	out := fs.String("out", "out/eval.json", "result file")
+	deploy := fs.Bool("deploy", false, "publish the adapter when it is better at Kotlin and no worse elsewhere")
+	publishTo := fs.String("publish-to", "out/published", "directory for --deploy")
 	if err := parse(fs, args); err != nil {
 		return err
 	}
-	fmt.Printf("eval: not implemented yet (adapter=%s deploy=%t)\n", *adapter, *deploy)
+	if o.benchmark == "" || o.judge == "" {
+		return usageError("eval needs --benchmark with the tasks and --judge with the program that checks an answer")
+	}
+	if o.base == o.tuned {
+		return usageError("--base and --tuned name the same model")
+	}
+	if *deploy {
+		if err := checkOutput(*publishTo, "--publish-to"); err != nil {
+			return err
+		}
+	}
+	e, err := evaluate(context.Background(), o)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(*out), 0o755); err != nil {
+		return err
+	}
+	if err := writeEvaluation(*out, e); err != nil {
+		return err
+	}
+	fmt.Printf("eval: %s %s, solved by the base model and by the adapter: Kotlin %d and %d of %d, other languages %d and %d of %d; see %s\n",
+		e.Benchmark.Name, e.Benchmark.Version, e.Kotlin.Base, e.Kotlin.Adapter, e.Kotlin.Tasks,
+		e.Other.Base, e.Other.Adapter, e.Other.Tasks, *out)
+	if !*deploy {
+		return nil
+	}
+	if err := e.verdict(); err != nil {
+		return fmt.Errorf("not published: %w", err)
+	}
+	if err := publish(o.adapter, *publishTo, e); err != nil {
+		return fmt.Errorf("not published: %w", err)
+	}
+	fmt.Printf("eval: published in %s\n", *publishTo)
 	return nil
 }

@@ -5,3 +5,5 @@ cli/coverage.out
 ci/cue/.deps/
 # the default output of collect
 /data/
+# the default outputs of train and eval
+/out/

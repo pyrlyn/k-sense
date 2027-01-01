@@ -22,22 +22,21 @@ that it does not try to beat the large proprietary models that lead Kotlin bench
 ## Current state
 
 > [!warning] Idea stage
-> Work on the model has not started. Nothing is trained, collected or evaluated by this
-> repository yet.
+> Work on the model has not started. Nothing is trained or evaluated by this repository yet.
 
 What exists today:
 
 - The plan: [[docs/README|architecture overview]].
-- A Go command-line skeleton in [`cli/`](../cli). Its three commands, `collect`, `train` and
-  `eval`, parse their flags and print a "not implemented yet" line. `collect` and `train` also
-  check the model directory. See [[Usage]].
+- A Go command line in [`cli/`](../cli). `collect` builds a dataset from the history of local
+  clones: see [[Dataset]]. `train` and `eval` parse their flags and print a "not implemented yet"
+  line. `collect` and `train` also check the model directory. See [[Usage]].
 - Two base-model directories under [`models/`](../models) that hold only a description each. The
   weight files have not been uploaded.
 - The logo in [`brand/`](../brand).
 
 What is planned, according to the architecture overview:
 
-- `collect`: detect stale and fresh data and build a dataset with replay chunks.
+- `collect` with pull request descriptions and review comments. It reads commits only today.
 - `train`: offline LoRA fine-tuning with Axolotl and Unsloth, with optional Elastic Weight
   Consolidation.
 - `eval`: evaluate the adapter and optionally deploy it.

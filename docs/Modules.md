@@ -12,11 +12,15 @@ The repository has one code module, the CLI, and two data directories.
 ## cli
 
 Path: [`cli/`](../cli). Go module `github.com/pyrlyn/k-sense/cli`, package `main`, no
-dependencies outside the standard library.
+dependencies outside the standard library. `collect` runs the `git` command.
 
 | File | Role |
 | --- | --- |
-| [`cli/main.go`](../cli/main.go) | Entry point. `main` dispatches on the first argument to `runCollect`, `runTrain` or `runEval`. Each of them defines its own flag set and prints a "not implemented yet" line. |
+| [`cli/main.go`](../cli/main.go) | Entry point. `main` dispatches on the first argument to `runCollect`, `runTrain` or `runEval`. Each of them defines its own flag set; `runTrain` and `runEval` then print a "not implemented yet" line. |
+| [`cli/collect.go`](../cli/collect.go) | The dataset of `collect`: what becomes a sample, its role, the mix and the files. |
+| [`cli/history.go`](../cli/history.go) | Reads commits and files through `git`. Refuses a `git` in a directory that every user can write to. |
+| [`cli/secrets.go`](../cli/secrets.go) | The shapes of credentials that keep a sample out. |
+| [`cli/license.go`](../cli/license.go) | Names the license of a source from its license file. |
 | [`cli/models.go`](../cli/models.go) | Model lookup. `knownModels` lists the accepted model names, `defaultModel` is `qwen2.5-coder-7b`. `resolveModel` returns the model path and whether real weight files are present. `modelStatus` wraps it and prints a warning when they are not; `fetchHint` builds the command in it. |
 
 `resolveModel` treats a file as a weight file when its name ends in `.safetensors`, `.bin`,
@@ -26,7 +30,8 @@ with no weight files. The command behaviour is described in [[Usage]].
 
 [`cli/models_test.go`](../cli/models_test.go) tests the model lookup and
 [`cli/main_test.go`](../cli/main_test.go) the command line as a whole: exit codes, the README quick
-start and the hint for missing weights.
+start and the hint for missing weights. [`cli/collect_test.go`](../cli/collect_test.go) runs `collect`
+on small repositories with a made-up history.
 
 ## models
 

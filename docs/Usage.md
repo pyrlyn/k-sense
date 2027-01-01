@@ -7,8 +7,8 @@ tags:
 
 # Usage
 
-The CLI is a skeleton. Every command parses its flags, prints one status line and exits. Nothing
-is collected, trained, evaluated or deployed yet. Build the binary first: see [[Build]].
+`collect` builds a dataset. `train` and `eval` are stubs: they parse their flags, print one status
+line and exit. Nothing is trained, evaluated or deployed yet. Build the binary first: see [[Build]].
 
 ## Commands
 
@@ -24,7 +24,7 @@ k-sense help
 
 | Command | What it does today |
 | --- | --- |
-| `collect` | Resolves the model directory, then prints `collect: not implemented yet (...)` with the model path, `--out`, `--kotlin-ratio` and `--replay`. |
+| `collect` | Resolves the model directory, reads the history of every `--repo` and writes the dataset to `--out`. See [[Dataset]]. |
 | `train` | Resolves the model directory, then prints `train: not implemented yet (...)` with `--data`, the model path and `--ewc`. |
 | `eval` | Prints `eval: not implemented yet (...)` with `--adapter` and `--deploy`. It does not look at the model directory. |
 
@@ -46,9 +46,9 @@ whatever `--models-dir` says; from outside the repository the command gets a `gi
 is the normal output today, because the weights have not been uploaded:
 
 ```
-$ ./cli/k-sense collect
+$ ./cli/k-sense train
 warning: no weights in models/qwen2.5-coder-7b; run `git lfs pull --include "models/qwen2.5-coder-7b/**"`
-collect: not implemented yet (model=models/qwen2.5-coder-7b out=data/dataset kotlin-ratio=0.80 replay=0.20)
+train: not implemented yet (data=data/dataset model=models/qwen2.5-coder-7b ewc=false)
 ```
 
 ## Exit codes
@@ -56,8 +56,8 @@ collect: not implemented yet (model=models/qwen2.5-coder-7b out=data/dataset kot
 | Code | When |
 | --- | --- |
 | 0 | The command ran, or help was printed. |
-| 1 | The model name is unknown, or the model directory does not exist or cannot be read. |
-| 2 | No command was given, or the command is unknown. The usage text is printed on standard error. An invalid flag, a `--kotlin-ratio` or `--replay` outside 0 to 1, and any argument after the flags also exit with 2. |
+| 1 | The model name is unknown, or the model directory does not exist or cannot be read. `collect` cannot read a source, cannot make the mix, or `--out` is not empty. |
+| 2 | No command was given, or the command is unknown. The usage text is printed on standard error. An invalid flag, a `--kotlin-ratio` or `--replay` outside 0 to 1, a negative `--fresh-days` or `--limit`, `collect` without `--repo`, and any argument after the flags also exit with 2. |
 
 ## Serving the model
 

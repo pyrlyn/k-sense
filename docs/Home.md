@@ -15,6 +15,7 @@ currently holds the plan, a Go CLI that can build a dataset and start the traini
 - [[Overview]]: what K-sense is, who it is for and what exists today.
 - [[docs/README|Architecture overview]]: goals, base models, training stack, data plan, the
   separate collect / train / eval steps and model storage, each with its reasoning.
+- [[remaining-work]]: what is left to do, by priority.
 
 ## Work with the code
 

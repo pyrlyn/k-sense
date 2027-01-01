@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"os/exec"
@@ -340,6 +341,11 @@ func publish(adapter, dir string, e evaluation) error {
 		if err := copyFile(filepath.Join(adapter, name), filepath.Join(dir, name)); err != nil {
 			return err
 		}
+	}
+	// Only an adapter that train made has a record.
+	record := filepath.Join(adapter, recordFile)
+	if err := copyFile(record, filepath.Join(dir, recordFile)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
 	}
 	copied, err := checkAdapter(dir)
 	if err != nil {

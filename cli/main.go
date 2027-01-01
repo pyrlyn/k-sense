@@ -121,18 +121,41 @@ func runCollect(args []string) error {
 
 func runTrain(args []string) error {
 	fs := flag.NewFlagSet("train", flag.ExitOnError)
-	data := fs.String("data", "data/dataset", "collected dataset directory")
-	model := fs.String("model", defaultModel, "base model name under models/")
+	var o trainOptions
+	fs.StringVar(&o.data, "data", "data/dataset", "collected dataset directory")
+	fs.StringVar(&o.model, "model", defaultModel, "base model name under models/")
 	modelsDir := fs.String("models-dir", "models", "LFS-tracked models directory")
-	ewc := fs.Bool("ewc", false, "enable Elastic Weight Consolidation")
+	fs.StringVar(&o.out, "out", "out/adapter", "output adapter directory")
+	fs.StringVar(&o.axolotl, "axolotl", "axolotl", "the Axolotl program, which does the training")
+	fs.BoolVar(&o.dryRun, "dry-run", false, "write the training data and the config, and train nothing")
+	ewc := fs.Bool("ewc", false, "enable Elastic Weight Consolidation (not implemented yet)")
 	if err := parse(fs, args); err != nil {
 		return err
 	}
-	path, err := modelStatus(*modelsDir, *model)
+	if *ewc {
+		return errors.New("--ewc is not implemented yet: Axolotl has no setting for it")
+	}
+	path, present, err := resolveModel(*modelsDir, o.model)
 	if err != nil {
 		return err
 	}
-	fmt.Printf("train: not implemented yet (data=%s model=%s ewc=%t)\n", *data, path, *ewc)
+	if !present {
+		missing := fmt.Sprintf("no weights in %s; %s", path, fetchHint(path))
+		if !o.dryRun {
+			return errors.New(missing + ", or pass --dry-run")
+		}
+		fmt.Fprintln(os.Stderr, "warning:", missing)
+	}
+	o.base = path
+	used, err := train(o)
+	if err != nil {
+		return err
+	}
+	if o.dryRun {
+		fmt.Printf("train: dry run, %d samples and the config are in %s; nothing was trained\n", used.Manifest.Samples, o.out)
+		return nil
+	}
+	fmt.Printf("train: the adapter of %d samples is in %s\n", used.Manifest.Samples, o.out)
 	return nil
 }
 

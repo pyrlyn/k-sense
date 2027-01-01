@@ -22,7 +22,7 @@ This document explains each component of K-sense: what it does and why it is the
 
 **What:**
 - **Axolotl:** config-driven fine-tuning pipelines.
-- **Unsloth:** fast, memory-efficient training kernels.
+- **Unsloth:** fast, memory-efficient training kernels. Axolotl 0.22.0 has no setting for the `unsloth` package. It has LoRA kernels of its own, made after Unsloth's, and the config turns those on.
 - **LoRA adapters:** small trainable weight deltas on top of the frozen base model.
 
 **Why:** Axolotl gives reproducible, declarative training configs, and Unsloth makes 7B-class fine-tuning feasible on modest hardware. LoRA keeps the base weights untouched, so every training run produces a separate adapter. Rollback means switching back to a previous adapter or disabling it. Several adapters can be compared side by side.
@@ -33,7 +33,7 @@ This document explains each component of K-sense: what it does and why it is the
 - **Replay:** every training batch mixes fresh data with chunks of older data.
 - **Elastic Weight Consolidation (EWC):** an optional regularizer. It penalizes large changes to weights that were important for earlier tasks.
 
-**Why:** Replay is the main mechanism for overwriting stale knowledge. Fresh examples replace outdated patterns, such as deprecated APIs or old library versions. The replayed older data keeps still-valid knowledge from being lost, so the model avoids catastrophic forgetting. EWC is an extra safety net, used when replay alone is not enough.
+**Why:** Replay is the main mechanism for overwriting stale knowledge. Fresh examples replace outdated patterns, such as deprecated APIs or old library versions. The replayed older data keeps still-valid knowledge from being lost, so the model avoids catastrophic forgetting. EWC is an extra safety net, used when replay alone is not enough. It is not implemented: Axolotl 0.22.0 has no setting for it, so it needs a plugin.
 
 ## 5. Training data
 
@@ -58,14 +58,14 @@ Target mix: roughly **80% Kotlin, 20% other languages** such as JavaScript and R
 
 **What:** Data collection and fine-tuning are separate commands, never combined in one step:
 1. **collect** detects stale vs fresh data and builds a dataset with replay chunks. The rule and the format are in [[Dataset]].
-2. **train** runs offline LoRA fine-tuning on an already collected dataset.
+2. **train** runs offline LoRA fine-tuning on an already collected dataset. See [[Training]].
 3. **eval** compares the adapter with its base model and optionally publishes it. See [[Evaluation]].
 
 **Why:** Decoupling lets each step be run, repeated, inspected and rolled back on its own. A dataset can be reviewed before any GPU time is spent. Training can be re-run on the same dataset with different settings. A bad collection run never silently turns into a bad model.
 
 ## 8. Go CLI
 
-**What:** A minimal CLI in `cli/`, with a working `collect` and `eval`, and a stub for `train`, which prints a "not implemented yet" line. Flags below are taken from `cli/main.go`. `collect` and `train` resolve the model directory and report missing weights or LFS pointers.
+**What:** A minimal CLI in `cli/`, with the commands `collect`, `train` and `eval`. `train` leaves the training itself to Axolotl, and `--ewc` is not implemented yet. Flags below are taken from `cli/main.go`. `collect` and `train` resolve the model directory and report missing weights or LFS pointers. `train` stops without weights, except in a dry run.
 
 ```
 k-sense collect --repo ../my-kotlin-app    # detect stale/fresh data, build dataset with replay
@@ -84,7 +84,10 @@ k-sense eval    [--deploy]                 # evaluate the adapter; --deploy publ
 | `collect`, `train` | `--model` | `qwen2.5-coder-7b` | model name under `models/` (`deepseek-coder-v2-lite` is the other known name) |
 | `collect`, `train` | `--models-dir` | `models` | LFS-tracked models directory |
 | `train` | `--data` | `data/dataset` | collected dataset directory |
-| `train` | `--ewc` | off | enable Elastic Weight Consolidation |
+| `train` | `--out` | `out/adapter` | output adapter directory, see [[Training]] |
+| `train` | `--dry-run` | off | write the training data and the config, and train nothing |
+| `train` | `--axolotl` | `axolotl` | the Axolotl program |
+| `train` | `--ewc` | off | enable Elastic Weight Consolidation; not implemented yet, so it fails |
 | `eval` | `--adapter` | `out/adapter` | LoRA adapter directory |
 | `eval` | `--benchmark` | none, required | JSON file with the tasks |
 | `eval` | `--judge` | none, required | program that runs the tests of a task on an answer |
@@ -105,6 +108,6 @@ Build it with `cd cli && go build -o k-sense .`
 - Base model weights live in `models/qwen2.5-coder-7b/` and `models/deepseek-coder-v2-lite/`.
 - They are tracked with Git LFS. `.gitattributes` routes `*.safetensors`, `*.bin`, `*.gguf` and `*.pt` under `models/` through LFS.
 - Cloning with `git lfs` installed pulls the weights. A clone made without LFS can fetch them with `git lfs pull`.
-- `collect` and `train` resolve the model from the local `models/<name>` path and warn when only LFS pointers are present.
+- `collect` and `train` resolve the model from the local `models/<name>` path. `collect` warns when only LFS pointers are present, and `train` stops.
 
 **Why:** Weights are versioned together with the code that uses them, so a commit always identifies the exact model files. Large binaries stay out of regular git objects, which keeps the repository history small. The weights themselves have not been uploaded yet. Note that GitHub LFS storage quotas are limited, and a 7B model is about 15 GB.

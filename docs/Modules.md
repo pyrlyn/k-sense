@@ -18,7 +18,7 @@ dependencies outside the standard library. `collect` runs the `git` command.
 | --- | --- |
 | [`cli/main.go`](../cli/main.go) | Entry point. `main` dispatches on the first argument to `runCollect`, `runTrain` or `runEval`. Each of them defines its own flag set; `runTrain` and `runEval` then print a "not implemented yet" line. |
 | [`cli/collect.go`](../cli/collect.go) | The dataset of `collect`: what becomes a sample, its role, the mix and the files. |
-| [`cli/history.go`](../cli/history.go) | Reads commits and files through `git`. |
+| [`cli/history.go`](../cli/history.go) | Reads commits and files through `git`. Refuses a `git` in a directory that every user can write to. |
 | [`cli/secrets.go`](../cli/secrets.go) | The shapes of credentials that keep a sample out. |
 | [`cli/license.go`](../cli/license.go) | Names the license of a source from its license file. |
 | [`cli/models.go`](../cli/models.go) | Model lookup. `knownModels` lists the accepted model names, `defaultModel` is `qwen2.5-coder-7b`. `resolveModel` returns the model path and whether real weight files are present. `modelStatus` wraps it and prints a warning when they are not; `fetchHint` builds the command in it. |
